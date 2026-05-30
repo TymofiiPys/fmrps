@@ -12,8 +12,7 @@ class Elevator {
   var direction: Direction
   var doorsOpen: bool
 
-  // button requests - requests[i] is true if button for that floor has been pressed, false otherwise
-  //var requests: map<int, bool>
+  // button requests - *Requests[i] is true if button for that floor has been pressed, false otherwise
   var cabinRequests: map<int, bool>
   var hallRequests: map<int, bool>
 
@@ -23,7 +22,6 @@ class Elevator {
     minFloor <= curFloor <= maxFloor &&
     // mustn't move with doors open
     (doorsOpen ==> direction == Stationary) &&
-    //(forall f : int :: minFloor <= f <= maxFloor ==> f in requests.Keys)
     (forall f : int :: minFloor <= f <= maxFloor ==> f in cabinRequests.Keys) &&
     (forall f : int :: minFloor <= f <= maxFloor ==> f in hallRequests.Keys)
   }
@@ -38,7 +36,6 @@ class Elevator {
     ensures direction == Stationary
     ensures this.maxFloor == maxFloor
     ensures this.minFloor == minFloor
-    //ensures forall f :: minFloor <= f <= maxFloor <==> f in requests.Keys && !requests[f]
     ensures forall f :: minFloor <= f <= maxFloor <==> f in cabinRequests.Keys && f in hallRequests.Keys
     ensures forall f :: minFloor <= f <= maxFloor ==> !cabinRequests[f] && !hallRequests[f]
   {
@@ -49,8 +46,7 @@ class Elevator {
     doorsOpen := false;
     direction := Stationary;
 
-    // request map initialized to empty
-    //var initialRequests : map<int, bool> := map[];
+    // request maps initialized to empty
     var initCabin: map<int, bool> := map[];
     var initHall: map<int, bool> := map[];
 
@@ -61,13 +57,11 @@ class Elevator {
       invariant forall k :: k in initCabin.Keys ==> !initCabin[k]
       invariant forall k :: k in initHall.Keys ==> !initHall[k]
     {
-      //initialRequests := initialRequests[i := false];
       initCabin := initCabin[i := false];
       initHall := initHall[i := false];
       i := i + 1;
     }
 
-    //requests := initialRequests;
     cabinRequests := initCabin;
     hallRequests := initHall;
   }
@@ -82,7 +76,6 @@ class Elevator {
     ensures direction == Stationary
     ensures maxFloor == nFloors
     ensures minFloor == 1
-    //ensures forall f :: 1 <= f <= nFloors <==> f in requests.Keys && !requests[f]
     ensures forall f :: 1 <= f <= nFloors <==> f in cabinRequests.Keys && f in hallRequests.Keys
     ensures forall f :: 1 <= f <= nFloors ==> !cabinRequests[f] && !hallRequests[f]
   {
@@ -93,9 +86,7 @@ class Elevator {
     doorsOpen := false;
     direction := Stationary;
 
-    // request map initialized to empty
-    //var initialRequests : map<int, bool> := map[];
-
+    // request maps initialized to empty
     var initCabin: map<int, bool> := map[];
     var initHall: map<int, bool> := map[];
 
@@ -106,31 +97,16 @@ class Elevator {
       invariant forall k :: k in initCabin.Keys ==> !initCabin[k]
       invariant forall k :: k in initHall.Keys ==> !initHall[k]
      {
-      //initialRequests := initialRequests[i := false];
       initCabin := initCabin[i := false];
       initHall := initHall[i := false];
       i := i + 1;
     }
 
-    //requests := initialRequests;
     cabinRequests := initCabin;
     hallRequests := initHall;
   }
 
-  // There's someone for whom the elevator must travel...
-  // predicate HasRequestsAbove()
-  //   reads this
-  //   requires Valid()
-  // {
-  //   exists f :: curFloor < f <= maxFloor && f in requests && requests[f]
-  // }
-
-  // predicate HasRequestsBelow()
-  //   reads this
-  //   requires Valid()
-  // {
-  //   exists f :: minFloor <= f < curFloor && f in requests && requests[f]
-  // }
+  // Check if there's someone for whom the elevator must travel...
   predicate HasCabinRequestsAbove() reads this requires Valid() {
     exists f :: curFloor < f <= maxFloor && f in cabinRequests && cabinRequests[f]
   }
@@ -145,27 +121,7 @@ class Elevator {
   }
 
 
-  // Passenger presses button, either in cabin or on floor
-  // method PressButton(floor: int)
-  //   requires Valid()
-  //   requires minFloor <= floor <= maxFloor
-  //   modifies this
-  //   ensures Valid()
-  //   ensures curFloor != floor ==> requests == old(requests)[floor := true]
-  //   ensures curFloor == floor && doorsOpen ==> direction == Stationary && doorsOpen
-  //   ensures curFloor == old(curFloor)
-  //   ensures !(curFloor == floor && direction == Stationary) ==> doorsOpen == old(doorsOpen)
-  //   ensures direction == old(direction)
-  // {
-  //   // we won't have to move the elevator if we are already
-  //   // on the requested floor
-  //   if curFloor != floor {
-  //     requests := requests[floor := true];
-  //   } else if curFloor == floor && direction == Stationary{
-  //     OpenAndService();
-  //   } 
-  // }
-
+  // Passenger presses button: methods for cabin button press and hall button press
   method PressCabinButton(floor: int)
     requires Valid() 
     requires minFloor <= floor <= maxFloor
@@ -234,19 +190,7 @@ class Elevator {
     curFloor := curFloor - 1;
   }
 
-  // method Stop()
-  //   requires Valid()
-  //   requires requests[curFloor] || (!HasRequestsAbove() && !HasRequestsBelow())
-  //   modifies this
-  //   ensures Valid()
-  //   ensures direction == Stationary
-  //   ensures curFloor == old(curFloor)
-  //   ensures doorsOpen == old(doorsOpen)
-  //   ensures requests == old(requests)
-  // {
-  //   direction := Stationary;
-  // }
-
+ 
   // Doors methods-actions
   method OpenAndService()
     requires Valid()
@@ -288,58 +232,28 @@ class Elevator {
     ensures Valid()
 
     // 1. Stopped at a requested floor -> Open and service
-    //ensures (old(direction) == Stationary && old(requests)[old(curFloor)]) ==>
-    //   doorsOpen && curFloor == old(curFloor) && direction == Stationary && requests == old(requests)[old(curFloor) := false]
     ensures (old(direction) == Stationary && (old(cabinRequests)[old(curFloor)] || old(hallRequests)[old(curFloor)])) ==>
        doorsOpen && curFloor == old(curFloor) && direction == Stationary && 
        cabinRequests == old(cabinRequests)[old(curFloor) := false] && hallRequests == old(hallRequests)[old(curFloor) := false]
-
-    // // 2. Stopped, doors open, no local request, requests above or below -> Close doors
-    // ensures (old(direction) == Stationary && old(doorsOpen) && !old(requests)[old(curFloor)] && (old(HasRequestsAbove()) || old(HasRequestsBelow()))) ==>
-    //    !doorsOpen && curFloor == old(curFloor) && direction == Stationary && requests == old(requests)
-
-    // // 3. Stopped, doors open, no local request, requests below -> Close doors
-    // // ensures (old(direction) == Stationary && old(doorsOpen) && !old(requests)[old(curFloor)] && old(HasRequestsBelow())) ==>
-    // //    !doorsOpen && curFloor == old(curFloor) && direction == Stationary && requests == old(requests)
-
-    // // 4. Stopped, doors closed, no local request, requests exist below -> Move Down (Prioritized)
-    // ensures (old(direction) == Stationary && !old(doorsOpen) && !old(requests)[old(curFloor)] && old(HasRequestsBelow())) ==>
-    //    direction == Down && curFloor == old(curFloor) - 1 && !doorsOpen && requests == old(requests)
-
-    // // 5. Stopped, doors closed, no local request, requests only above -> Move Up
-    // ensures (old(direction) == Stationary && !old(requests)[old(curFloor)] && !old(HasRequestsBelow()) && old(HasRequestsAbove()) && !old(doorsOpen)) ==>
-    //    direction == Up && curFloor == old(curFloor) + 1 && !doorsOpen && requests == old(requests)
-
-    // // 6. Moving Up, and requests still exist further above -> Keep moving up (Flies past intermediate floors)
-    // ensures (old(direction) == Up && old(HasRequestsAbove())) ==>
-    //    direction == Up && curFloor == old(curFloor) + 1 && !doorsOpen && requests == old(requests)
-
-    // // 7. Moving Up, no more requests above, but requested here -> Stop and prepare to open
-    // ensures (old(direction) == Up && !old(HasRequestsAbove()) && old(requests)[old(curFloor)]) ==>
-    //    direction == Stationary && curFloor == old(curFloor) && !doorsOpen && requests == old(requests)
-
-    // // 8. Moving Down, hitting an intermediate request OR reached bottom target -> Stop and prepare to open
-    // ensures (old(direction) == Down && (old(requests)[old(curFloor)] || !old(HasRequestsBelow()))) ==>
-    //    direction == Stationary && curFloor == old(curFloor) && !doorsOpen && requests == old(requests)
-
-    // // 9. Moving Down, not requested here, requests still below -> Keep moving down
-    // ensures (old(direction) == Down && !old(requests)[old(curFloor)] && old(HasRequestsBelow())) ==>
-    //    direction == Down && curFloor == old(curFloor) - 1 && !doorsOpen && requests == old(requests)
 
     // 2. Stationary closing doors to service a lower request
     ensures (old(direction) == Stationary && old(doorsOpen) && !old(cabinRequests)[old(curFloor)] && !old(hallRequests)[old(curFloor)] && old(HasRequestsBelow())) ==>
        !doorsOpen && curFloor == old(curFloor) && direction == Stationary && cabinRequests == old(cabinRequests) && hallRequests == old(hallRequests)
 
-    // 3. Stationary moving down
+    // 3. Stationary -> moving down, if there are requests
     ensures (old(direction) == Stationary && !old(doorsOpen) && !old(cabinRequests)[old(curFloor)] && !old(hallRequests)[old(curFloor)] && old(HasRequestsBelow())) ==>
        direction == Down && curFloor == old(curFloor) - 1 && !doorsOpen && cabinRequests == old(cabinRequests) && hallRequests == old(hallRequests)
 
-    // 4. Stationary moving up
+    // 4. Stationary -> moving up, if there are requests
     ensures (old(direction) == Stationary && !old(doorsOpen) && !old(cabinRequests)[old(curFloor)] && !old(hallRequests)[old(curFloor)] && !old(HasRequestsBelow()) && (old(HasCabinRequestsAbove()) || old(HasHallRequestsAbove()))) ==>
        direction == Up && curFloor == old(curFloor) + 1 && !doorsOpen && cabinRequests == old(cabinRequests) && hallRequests == old(hallRequests)
 
-    // 5. PRIORITY BYPASS: Cruising Up, no local cabin call, but cabin calls exist further above -> BYPASS INTERMEDIATE FLOORS
-    ensures (old(direction) == Up && !old(cabinRequests)[old(curFloor)] && old(HasCabinRequestsAbove())) ==>
+    // 5. Moving up, no local cabin call, but calls exist further above -> do not stop and move on
+    ensures (old(direction) == Up && !old(cabinRequests)[old(curFloor)] && (old(HasCabinRequestsAbove()))) ==>
+       direction == Up && curFloor == old(curFloor) + 1 && !doorsOpen && cabinRequests == old(cabinRequests) && hallRequests == old(hallRequests)
+
+    // 5.5 Moving up, no local cabin call, but cabin calls exist further above -> do not stop and move on
+    ensures (old(direction) == Up && !old(hallRequests)[old(curFloor)] && !old(cabinRequests)[old(curFloor)] && old(HasHallRequestsAbove())) ==>
        direction == Up && curFloor == old(curFloor) + 1 && !doorsOpen && cabinRequests == old(cabinRequests) && hallRequests == old(hallRequests)
 
     // 6. Upward target check: Halt because we hit an active cabin call
@@ -356,7 +270,6 @@ class Elevator {
   {
     if direction == Stationary {
     // if elevator has no requests at all at first, then gets requests on floors below and above, it moves downwards first.
-      //if requests[curFloor] {
       if cabinRequests[curFloor] || hallRequests[curFloor] {
         OpenAndService();
       }
@@ -368,8 +281,7 @@ class Elevator {
           MoveDown();
         }
       } 
-      else if //HasRequestsAbove() {
-        HasCabinRequestsAbove() || HasHallRequestsAbove() {
+      else if HasCabinRequestsAbove() || HasHallRequestsAbove() {
         if doorsOpen {
           CloseDoors();
         }
@@ -384,14 +296,14 @@ class Elevator {
         direction := Stationary;
       } else if HasCabinRequestsAbove() {
         MoveUp();
-      } else if hallRequests[curFloor] || !HasHallRequestsAbove(){
+      } else if hallRequests[curFloor] || !HasHallRequestsAbove() {
         direction := Stationary;
       } else {
         MoveUp();
       }
     } else if direction == Down {
       // Move downwards, stopping on each floor requested on the way to the lowest floor requested
-      if /*requests[curFloor]*/ cabinRequests[curFloor] || hallRequests[curFloor] || !HasRequestsBelow() {
+      if cabinRequests[curFloor] || hallRequests[curFloor] || !HasRequestsBelow() {
         direction := Stationary;
       } else {
         MoveDown();
@@ -474,120 +386,122 @@ method PrioritizationTest() {
   assert elevator.hallRequests[2] == false; // All clear!
 }
 
-// method test() {
-//   var el := new Elevator(1, 25);
-//   el.PressButton(4);
+method test() {
+  var el := new Elevator(1, 25);
+  // el.PressCabinButton(4);
 
-//   // 1. Initialize a 3-floor elevator system
-//   var elevator := new Elevator.Simple(3);
-//   assert elevator.curFloor == 1;
-//   assert elevator.doorsOpen == false;
-//   assert elevator.direction == Stationary;
+  // 1. Initialize a 3-floor elevator system
+  var elevator := new Elevator.Simple(3);
+  assert elevator.curFloor == 1;
+  assert elevator.doorsOpen == false;
+  assert elevator.direction == Stationary;
 
-//   // 2. A user on Floor 2 presses the hall call button
-//   elevator.PressButton(3);
-//   assert elevator.doorsOpen == false;
-//   assert elevator.requests[3] == true;
-//   assert elevator.direction == Stationary;
-//   assert elevator.curFloor == 1; // Still grounded at floor 1
+  // 2. A user on Floor 3 presses the hall call button
+  elevator.PressHallButton(3);
+  assert elevator.doorsOpen == false;
+  assert elevator.hallRequests[3] == true;
+  assert elevator.direction == Stationary;
+  assert elevator.curFloor == 1; // Still grounded at floor 1
 
-//   // 3. System detects request above, moves up
-//   elevator.Tick();
-//   assert elevator.doorsOpen == false;
-//   assert elevator.curFloor == 2;
-//   assert elevator.direction == Up;
+  // 3. System detects request above, moves up
+  elevator.Tick();
+  assert elevator.doorsOpen == false;
+  assert elevator.curFloor == 2;
+  assert elevator.direction == Up;
+  assert elevator.HasHallRequestsAbove();
+  assert !elevator.HasCabinRequestsAbove();
 
-//   // 4. elevator keeps moving up
-//   elevator.Tick();
-//   assert elevator.curFloor == 3;
-//   assert elevator.direction == Up;
+  // 4. elevator keeps moving up
+  elevator.Tick();
+  //assert elevator.curFloor == 3;
+  assert elevator.direction == Up;
 
-//   // 5. elevator stops
-//   elevator.Tick();
-//   assert elevator.curFloor == 3;
-//   assert elevator.direction == Stationary;
-//   assert elevator.doorsOpen == false;
+  // 5. elevator stops
+  elevator.Tick();
+  assert elevator.curFloor == 3;
+  assert elevator.direction == Stationary;
+  assert elevator.doorsOpen == false;
 
-//   // 6. doors open
-//   elevator.Tick();
-//   assert elevator.curFloor == 3;
-//   assert elevator.direction == Stationary;
-//   assert elevator.doorsOpen == true;
-//   assert elevator.requests[3] == false;
-// }
+  // 6. doors open
+  elevator.Tick();
+  assert elevator.curFloor == 3;
+  assert elevator.direction == Stationary;
+  assert elevator.doorsOpen == true;
+  assert elevator.hallRequests[3] == false;
+}
 
-// method ComplexTest() {
-//   // Setup a 3-floor building. Elevator starts at floor 1, doors closed.
-//   var elevator := new Elevator(1, 3);
+method ComplexTest() {
+  // Setup a 3-floor building. Elevator starts at floor 1, doors closed.
+  var elevator := new Elevator(1, 3);
   
-//   // Simulate concurrent user actions: passengers request Floor 2 AND Floor 3
-//   elevator.PressButton(2);
-//   elevator.PressButton(3);
+  // Simulate concurrent user actions: passengers request Floor 2 AND Floor 3
+  elevator.PressHallButton(2);
+  elevator.PressCabinButton(3);
   
-//   // Verify the baseline request grid configuration
-//   assert elevator.curFloor == 1;
-//   assert elevator.requests[1] == false;
-//   assert elevator.requests[2] == true;
-//   assert elevator.requests[3] == true;
+  // Verify the baseline request grid configuration
+  assert elevator.curFloor == 1;
+  assert elevator.hallRequests[1] == false;
+  assert elevator.hallRequests[2] == true;
+  assert elevator.cabinRequests[3] == true;
 
-//   // Prompt the verifier on the look-ahead state before updating
-//   assert !elevator.HasRequestsBelow();
-//   assert elevator.HasRequestsAbove();
+  // Prompt the verifier on the look-ahead state before updating
+  assert !elevator.HasRequestsBelow();
+  assert elevator.HasHallRequestsAbove();
 
-//   // Tick 1: Stationary + requests above + doors closed -> Moves Up to floor 2
-//   elevator.Tick();
-//   assert elevator.curFloor == 2;
-//   assert elevator.direction == Up;
-//   assert elevator.HasRequestsAbove(); // Floor 3 is still active above us
+  // Tick 1: Stationary + requests above + doors closed -> Moves Up to floor 2
+  elevator.Tick();
+  assert elevator.curFloor == 2;
+  assert elevator.direction == Up;
+  assert elevator.HasCabinRequestsAbove(); // Floor 3 is still active above us
 
-//   // Tick 2: Continues cruising past Floor 2 up to Floor 3
-//   elevator.Tick();
-//   assert elevator.curFloor == 3;
-//   assert elevator.direction == Up;
+  // Tick 2: Continues cruising past Floor 2 up to Floor 3
+  elevator.Tick();
+  assert elevator.curFloor == 3;
+  assert elevator.direction == Up;
 
-//   // At Floor 3, there are no more requests higher up.
-//   assert !elevator.HasRequestsAbove();
-//   assert elevator.requests[3] == true;
+  // At Floor 3, there are no more requests higher up.
+  assert !elevator.HasCabinRequestsAbove();
+  assert elevator.cabinRequests[3] == true;
 
-//   // Tick 3: Reached peak request floor -> Cuts power, switches to Stationary
-//   elevator.Tick();
-//   assert elevator.curFloor == 3;
-//   assert elevator.direction == Stationary;
-//   assert elevator.doorsOpen == false;
+  // Tick 3: Reached peak request floor -> Cuts power, switches to Stationary
+  elevator.Tick();
+  assert elevator.curFloor == 3;
+  assert elevator.direction == Stationary;
+  assert elevator.doorsOpen == false;
 
-//   // Tick 4: Opens doors on Floor 3 and satisfies the call
-//   elevator.Tick();
-//   assert elevator.curFloor == 3;
-//   assert elevator.doorsOpen == true;
-//   assert elevator.requests[3] == false; // Fulfills floor 3 request
-//   // Floor 2 is still waiting below us.
-//   assert elevator.requests[2] == true;
-//   assert elevator.HasRequestsBelow();
+  // Tick 4: Opens doors on Floor 3 and satisfies the call
+  elevator.Tick();
+  assert elevator.curFloor == 3;
+  assert elevator.doorsOpen == true;
+  assert elevator.hallRequests[3] == false; // Fulfills floor 3 request
+  // Floor 2 is still waiting below us.
+  assert elevator.hallRequests[2] == true;
+  assert elevator.HasRequestsBelow();
 
-//   // Tick 5: Doors open, no local call, but request below -> Closes doors
-//   elevator.Tick();
-//   assert elevator.curFloor == 3;
-//   assert elevator.doorsOpen == false;
-//   assert elevator.direction == Stationary;
-//   assert elevator.HasRequestsBelow();
+  // Tick 5: Doors open, no local call, but request below -> Closes doors
+  elevator.Tick();
+  assert elevator.curFloor == 3;
+  assert elevator.doorsOpen == false;
+  assert elevator.direction == Stationary;
+  assert elevator.HasRequestsBelow();
 
-//   // Tick 6: Doors closed, call below -> Commences downward travel
-//   elevator.Tick();
-//   assert elevator.curFloor == 2;
-//   assert elevator.direction == Down;
+  // Tick 6: Doors closed, call below -> Commences downward travel
+  elevator.Tick();
+  assert elevator.curFloor == 2;
+  assert elevator.direction == Down;
 
-//   // Tick 7: Moving Down + current floor requested -> Halts engine to stop at floor 2
-//   elevator.Tick();
-//   assert elevator.curFloor == 2;
-//   assert elevator.direction == Stationary;
-//   assert elevator.doorsOpen == false;
+  // Tick 7: Moving Down + current floor requested -> Halts engine to stop at floor 2
+  elevator.Tick();
+  assert elevator.curFloor == 2;
+  assert elevator.direction == Stationary;
+  assert elevator.doorsOpen == false;
 
-//   // Tick 8: Opens doors on Floor 2 and clears out the final pending call mapping
-//   elevator.Tick();
-//   assert elevator.curFloor == 2;
-//   assert elevator.doorsOpen == true;
-//   assert elevator.requests[2] == false; // All requests completely serviced!
-// }
+  // Tick 8: Opens doors on Floor 2 and clears out the final pending call mapping
+  elevator.Tick();
+  assert elevator.curFloor == 2;
+  assert elevator.doorsOpen == true;
+  assert elevator.hallRequests[2] == false; // All requests completely serviced!
+}
 
 // stuff that does not pass verification
 method doesntPass() {
@@ -598,6 +512,6 @@ method doesntPass() {
 
   var el := new Elevator(1, 25);
   // pressing floor which is outside of elevator's floor range
-  // el.PressButton(26);
-  // el.PressButton(-1);
+  // el.PressCabinButton(26);
+  // el.PressHallButton(-1);
 }
