@@ -506,11 +506,11 @@ method ComplexTest() {
 // stuff that does not pass verification
 method doesntPass() {
   // maxFloor is less than minFloor
-  // var el :=  new Elevator(-1, -4);
+  //var el :=  new Elevator(-1, -4);
   // nFloors is < 0
   // var el := new Elevator.Simple(-1);
 
-  var el := new Elevator(1, 25);
+  //var el := new Elevator(1, 25);
   // pressing floor which is outside of elevator's floor range
   // el.PressCabinButton(26);
   // el.PressHallButton(-1);
